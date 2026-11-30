@@ -1,1 +1,36 @@
 
+name: Reusable workflow
+on: 
+  workflow_call:
+      inputs:
+          numbers:
+            required: false
+            default: '[1,2,3]'
+            type: string
+      outputs:
+        result:
+          value: ${{jobs.summarize.output.result}}
+        result_text:
+          value: ${{jobs.summarize.output.result_text}}
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    outputs:
+      result: ${{steps.call.output.result}}
+      result_text: ${{steps.format.output.result_text}}    
+    steps:
+      - name: Download repository
+        uses: action/checkout@v4
+      - name: Call function
+        id: call
+        uses: ./.github/actions/summary-action 
+        with:
+          number: ${{ inputs.numbers }}
+      - name: Format output
+        id: format
+        shell: bash
+        run: | 
+          printf '%s' ${{steps.call.output.result}} > summary.json || true
+               echo "result_text=${cat summary.json}" >> $GITHUB_OUTPUT
+          pyton3  ./ci/print_summary.py summary.json > summary_text.txt 
+               echo "result_text=${cat summary_text.txt }" >> $GITHUB_OUTPUT
