@@ -1,0 +1,30 @@
+name: Strategy workflow
+on: push
+jobs:
+  Clone:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+      - name: Upload the artifact@v4
+        uses: actions/upload-artifact@v4
+        with:
+          name: code
+          path: .
+          include-hidden-files: true
+  Build:
+    runs-on: ubuntu-latest
+    needs: Clone
+    strategy:
+      matrix:
+        container: ["gradle:6-jdk8", "gradle:6-jdk11", "gradle:6-jdk17"]
+    container: ${{matrix.container}}
+    steps:
+      - name: Download artifafcts
+        uses: actions/download-artifact@v4
+        with:
+          name: code
+          path: .
+      - name: Build the app
+        run: bash ci/build-app.sh
+        
